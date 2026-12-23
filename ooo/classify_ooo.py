@@ -14,7 +14,7 @@ DATE_HDR = re.compile(r'(\d{2}-\d{2}-\d{2})')
 # ---- Classification ----
 # 1) internal use and routine cleaning are checked first
 INTERNAL = [('內部使用', ['倉庫', 'storage', '消防演練'])]
-CLEANING = [('清潔保養', ['公清'])]
+CLEANING = [('清潔保養', ['公清', '髒房待掃'])]
 
 # 2) maintenance sub-categories (first match wins; a remark that matches any of these
 #    and no status keyword is treated as 維修/工程)
