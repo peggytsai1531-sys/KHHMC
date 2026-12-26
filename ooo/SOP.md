@@ -1,6 +1,6 @@
 # SOP：每日 OOO 故障房報表處理
 
-**Owner:** 房務組（待確認） | **Last Updated:** 2026-12-26 | **Review Cadence:** 待確認
+**Owner:** 房務組（待確認） | **Last Updated:** 2026-12-26 | **Review Cadence:** 每月（部門檢視會議）
 
 ## Purpose
 每日將房務組轉寄的 T114「Out of Order by Reason」報表，轉為可比對的房號明細與月度歷史檔，掌握故障房數量、原因分類與每日增減。
@@ -88,7 +88,7 @@ build_history.py 建立當日檔與月檔
 - `ooo/build_history.py`（歷史檔產出邏輯）
 
 ## Open Items（待確認）
-1. 流程負責人與審閱週期。
+1. 流程負責人（審閱週期已確認為每月部門檢視會議）。
 2. 處理人員與工程組的參與方式。
 3. 歷史檔是否提交至 repo。
 4. Step 4 核對紀錄的格式與目標值。
