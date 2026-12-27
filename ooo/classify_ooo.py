@@ -56,37 +56,30 @@ def _items(remark):
     parts = [p.strip() for p in re.split(r'(?:^|\s)(?=\d\.)', remark) if p.strip()]
     return parts or [remark]
 
-WAREHOUSE_KW = ['倉庫']  # 倉庫 is only internal use when the item has no maintenance note
-OTHER_INTERNAL_KW = ['storage', '消防演練']
-
-def classify_item(item: str):
-    """Categories of one numbered item. A item can carry a status (預關/晚退/活動佈置)
-    and a maintenance note at the same time; both are returned."""
-    maint_sub = next((sub for sub, kws in MAINT_SUB if _hit(item, kws)), None)
-    maint = maint_sub or ('其他維修' if _hit(item, MAINT_GENERIC) else None)
-    if _hit(item, OTHER_INTERNAL_KW) or (_hit(item, WAREHOUSE_KW) and not maint):
-        return [('內部使用', None)]
-    if _hit(item, [k for _, kws in CLEANING for k in kws]):
-        return [('清潔保養', None)]
-    out = []
-    for cat, sub, kws in STATUS:
-        if _hit(item, kws):
-            out.append((cat, sub)); break   # first matching status only
-    if maint:
-        out.append(('維修/工程', maint))
-    return out
-
 def classify(remark: str):
-    """Return [(category, sub), ...] for a remark. Each numbered item is classified
-    separately; the same room may therefore carry several categories."""
     for pat in NEGATED:
         remark = re.sub(pat, '', remark)
-    out = []
+    if _hit(remark, [k for _, kws in INTERNAL for k in kws]):
+        return '內部使用', None
+    if _hit(remark, [k for _, kws in CLEANING for k in kws]):
+        return '清潔保養', None
+    has_status = _hit(remark, STATUS_KW)
+    # the room's maintenance sub-category comes from its first item that matches
+    maint_sub = None
     for item in _items(remark):
-        for pair in classify_item(item):
-            if pair not in out:
-                out.append(pair)
-    return out or [('未分類', None)]
+        maint_sub = next((sub for sub, kws in MAINT_SUB if _hit(item, kws)), None)
+        if maint_sub:
+            break
+    if maint_sub and not has_status:
+        return '維修/工程', maint_sub
+    if _hit(remark, MAINT_GENERIC) and not has_status:
+        return '維修/工程', '其他維修'
+    for cat, sub, kws in STATUS:
+        if _hit(remark, kws):
+            return cat, sub
+    if maint_sub:
+        return '維修/工程', maint_sub
+    return '未分類', None
 
 def parse(pdf_path):
     txt = subprocess.run(['pdftotext', '-layout', pdf_path, '-'],
@@ -135,13 +128,11 @@ def summarize(pdf_path, date_override=None):
     cat_c = collections.Counter(); sub_c = collections.Counter()
     room_cat = {}
     for r in recs:
-        pairs = classify(r['remark'])
-        r['cats'] = [{'category': c, 'sub': s} for c, s in pairs]
-        r['category'], r['sub'] = pairs[0]   # primary category, kept for compatibility
-        for c, s in pairs:
-            cat_c[c] += 1
-            if s: sub_c[f'{c}｜{s}'] += 1
-            room_cat.setdefault(r['room'], set()).add(c)
+        cat, sub = classify(r['remark'])
+        r['category'], r['sub'] = cat, sub
+        cat_c[cat] += 1
+        if sub: sub_c[f'{cat}｜{sub}'] += 1
+        room_cat.setdefault(r['room'], set()).add(cat)
     # unique rooms per category: a room counts in every category it has a record for
     rooms_by_cat = collections.Counter(c for cats in room_cat.values() for c in cats)
     active = [r for r in recs if is_active(r, report_date)]
@@ -150,11 +141,10 @@ def summarize(pdf_path, date_override=None):
     active_cat = collections.defaultdict(set)
     active_sub = collections.defaultdict(set)
     for r in active:
-        for p in r['cats']:
-            active_cat[p['category']].add(r['room'])
-            if p['sub']:
-                key = p['category'] + '｜' + p['sub']
-                active_sub[key].add(r['room'])
+        active_cat[r['category']].add(r['room'])
+        if r['sub']:
+            key = ('維修/工程｜' if r['category'] == '維修/工程' else r['category'] + '｜') + r['sub']
+            active_sub[key].add(r['room'])
     return {
         'report_date': report_date,
         'rows': len(recs),
