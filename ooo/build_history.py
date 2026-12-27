@@ -24,8 +24,8 @@ def rooms_from_result(res):
     for room, rs in by.items():
         act = [r for r in rs if r['active']]
         use = act or rs
-        cats = list(OrderedDict.fromkeys(r['category'] for r in use))
-        subs = list(OrderedDict.fromkeys(r['sub'] for r in use if r.get('sub')))
+        cats = list(OrderedDict.fromkeys(p['category'] for r in use for p in r['cats']))
+        subs = list(OrderedDict.fromkeys(p['sub'] for r in use for p in r['cats'] if p['sub']))
         frm = min(iso(r['from']) for r in use); to = max(iso(r['to']) for r in use)
         remark = ' | '.join(OrderedDict.fromkeys(' '.join(r['remark'].split()) for r in use))
         out.append(dict(room=room, room_type=use[0]['rtype'], active=bool(act),
