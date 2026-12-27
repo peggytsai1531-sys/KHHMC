@@ -21,7 +21,7 @@
 ```
 房務組寄出信件（主旨：轉寄: MMMDD OOO）
         ↓
-取得 T114 PDF 附件 → 報表日期 = 主旨日期 − 1 天
+取得 T114 PDF 附件 → 報表日期 = 主旨日期（寄送時間另記）
         ↓
 classify_ooo.py 解析與分類 → ooo_result.json
         ↓
@@ -37,13 +37,13 @@ build_history.py 建立當日檔與月檔
 ### Step 1: 取得報表
 - **Who**：處理人員
 - **When**：每日房務組信件到達後
-- **How**：下載 PDF 附件，確認主旨日期。報表日期為主旨日期的前一天。
+- **How**：下載 PDF 附件，確認主旨日期（例：主旨 DEC27 OOO → 報表日期 12-27-26）。報表日期即為主旨日期，轉寄信的寄送時間一併記錄。PDF 內的產出時間為前一日傍晚，不作為報表日期。
 - **Output**：T114 PDF 檔
 
 ### Step 2: 解析與分類
 - **Who**：處理人員
 - **When**：Step 1 完成後
-- **How**：執行 `python3 ooo/classify_ooo.py <報表.pdf> --json <結果.json>`。程式以 `pdftotext -layout` 讀取文字層，需先確認系統已安裝 pdftotext。原因依備註文字分為：維修/工程（含子類）、預關/預進、內部使用、清潔保養、晚退、活動佈置、未分類。
+- **How**：執行 `python3 ooo/classify_ooo.py <報表.pdf> --date MM-DD-YY --json <結果.json>`，`--date` 必填並填入主旨日期。程式以 `pdftotext -layout` 讀取文字層，需先確認系統已安裝 pdftotext。原因依備註文字分為：維修/工程（含子類）、預關/預進、內部使用、清潔保養、晚退、活動佈置、未分類。
 - **Output**：ooo_result.json
 
 ### Step 3: 建立歷史檔
