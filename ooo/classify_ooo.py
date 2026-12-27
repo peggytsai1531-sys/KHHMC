@@ -10,6 +10,9 @@ ROW = re.compile(
     r'^(?P<code>[A-Z]{2,6})\s+(?P<desc>\S.*?)\s{2,}(?P<room>\d{4})\s+(?P<rtype>[A-Z]+)\s+'
     r'(?P<status>\S+)\s+(?P<ret>\S+)\s+(?P<frm>\d{2}-\d{2}-\d{2})\s+(?P<to>\d{2}-\d{2}-\d{2})')
 DATE_HDR = re.compile(r'(\d{2}-\d{2}-\d{2})')
+# page-header / page-footer lines that pdftotext repeats on every page
+PAGE_HDR = re.compile(r'Kaohsiung Marriott Hotel|T114 Out of Order|Reason Code Description|Room Number|'
+                      r'^\s*(Number\s+)?Type\s*$|^\s*\d{2}:\d{2}\s*$|hkooobyreason|Page \d+ of \d+')
 
 # ---- Classification ----
 # 1) internal use and routine cleaning are checked first
@@ -97,6 +100,7 @@ def parse(pdf_path):
                          'ret': m.group('ret'), 'from': m.group('frm'), 'to': m.group('to'),
                          'remark': tail})
         elif recs and s.strip() and not re.match(r'^\s*(Filter|Page|Room Class|Reason All|Room Status)', s.strip()) \
+                and not PAGE_HDR.search(s) \
                 and s.startswith(' ' * 20) and not re.search(r'\d{4}\s+[A-Z]{3,5}\s+OO', s):
             # continuation line of a multi-line remark (numbered items)
             if recs[-1]['remark']:
